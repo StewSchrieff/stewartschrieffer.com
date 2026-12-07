@@ -1,0 +1,11 @@
+{
+  "name": "stewartschrieffer-site",
+  "private": true,
+  "type": "module",
+  "description": "Personal site for stewartschrieffer.com",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "deploy": "npm run build && npx wrangler deploy"
+  }
+}

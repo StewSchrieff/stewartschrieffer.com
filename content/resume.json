@@ -1,0 +1,83 @@
+{
+  "name": "Stewart Schrieffer",
+  "location": "Columbia, South Carolina",
+  "email": "hi@stewartschrieffer.com",
+  "links": [
+    { "label": "github.com/StewSchrieff", "url": "https://github.com/StewSchrieff" },
+    { "label": "x.com/Schrewart", "url": "https://x.com/Schrewart" }
+  ],
+  "summary": "Software engineer with 9 years of experience across full-stack web development and platform infrastructure, now building the gateway and developer tooling that connect AI agents to Indeed’s services.",
+  "experience": [
+    {
+      "title": "Software Engineer II",
+      "company": "Indeed",
+      "dates": "Aug 2021–Present",
+      "location": "Remote",
+      "teams": [
+        {
+          "name": "AI Agent Platform Team",
+          "bullets": [
+            "Front-end lead for the developer hub of Indeed’s MCP gateway; grew it from a tool registry viewer into a self-service testing tool (OAuth flows, live tool calls, environment switching) with ~40 weekly active users",
+            "Designed and shipped a caching strategy for tool discovery that cut calls to downstream MCP servers by 98%",
+            "Wrote the RPC contract for a tool approval service that gates every sensitive agent tool call, and built the gateway integration to fail closed with caller identity verified on every grant",
+            "Built MCP spec conformance testing into CI (multi-container GitLab pipeline with an OAuth sidecar) and promoted it to a production deploy gate; it caught two issues, including a framework upgrade bug",
+            "Diagnosed the mixed-fleet root cause of a failed protocol-upgrade canary and validated the two-stage rollout",
+            "Mentored a junior engineer into ownership of the hub: scoped 15+ tickets and reviewed 21 merge requests"
+          ]
+        },
+        {
+          "name": "Data Platform Onboarding Team",
+          "bullets": [
+            "Led front-end development of the data platform’s intake site and data catalog UI in React, plus the backend-for-frontend integrating Jira and internal APIs; defined the tech stack the team adopted",
+            "Owned a data access request form end to end, designing a legally compliant approval flow with UX, Legal and Engineering through Slack and Jira automations; delivered ahead of schedule",
+            "Established the team’s Cypress end-to-end suite, Datadog monitoring, and on-call process with runbooks"
+          ]
+        },
+        {
+          "name": "Jobseeker API Team",
+          "bullets": [
+            "Maintained and enhanced Apache Kafka event pipeline (~1B events/day) with metadata logging for debugging",
+            "Built a feature request pipeline that creates Jira tickets directly from internal client requests"
+          ]
+        },
+        {
+          "name": "Co-Branded Sites Team",
+          "bullets": [
+            "Lead Developer of Gigajob - a German job board that peaked at 100k MAU, $10k MRR",
+            "Cut deployment rollback time from ~45 min to ~1 min; raised Core Web Vitals of 5 sites from “Poor” to “Good”",
+            "Maintained Terraform configurations for multiple job board sites and mentored new grad developers"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Web Application Developer",
+      "company": "Cyberwoven",
+      "dates": "Jul 2017–Aug 2021",
+      "location": "Columbia, SC",
+      "teams": [
+        {
+          "name": null,
+          "bullets": [
+            "Architected and Implemented a Gold National Addy award winning Angular application",
+            "Built a serverless ETL system reporting employee utilization and estimation accuracy from project management data",
+            "Pioneered containerization in the development department; maintained Drupal sites and Ubuntu LAMP servers"
+          ]
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "B.Sc. Computer Science",
+      "school": "University of South Carolina Honors College, Columbia",
+      "dates": "2014–2018",
+      "notes": "Magna Cum Laude, GPA: 3.83"
+    }
+  ],
+  "skills": [
+    { "label": "Languages", "items": ["TypeScript", "JavaScript", "Python", "Java", "C#"] },
+    { "label": "Technologies", "items": ["MCP", "OAuth", "React", "Angular", "Spring", "Apache Kafka", "AWS", "Docker", "Terraform", "SQL"] },
+    { "label": "Tooling", "items": ["GitLab CI", "ArgoCD", "Cypress", "Jest", "Datadog", "Git"] }
+  ]
+}

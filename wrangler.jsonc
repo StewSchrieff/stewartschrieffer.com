@@ -1,0 +1,12 @@
+// Cloudflare Workers static assets: serves dist/ for free (no Worker script yet).
+// The /mcp endpoint will add a Worker `main` here later.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stewartschrieffer-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
