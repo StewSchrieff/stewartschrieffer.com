@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resumeMd } from '../shared/resume.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
@@ -106,23 +107,6 @@ footer button { font: inherit; color: inherit; background: none; border: 0; bord
 }
 `;
 
-function resumeMd(r) {
-  const lines = [`# ${r.name}`, '', `${r.location} · ${r.email} · ${r.links.map((l) => l.url).join(' · ')}`, '', r.summary, '', '## Experience', ''];
-  for (const job of r.experience) {
-    lines.push(`### ${job.title}, ${job.company}`, `${job.dates} · ${job.location}`, '');
-    for (const team of job.teams) {
-      if (team.name) lines.push(`**${team.name}**`, '');
-      for (const b of team.bullets) lines.push(`- ${b}`);
-      lines.push('');
-    }
-  }
-  lines.push('## Education', '');
-  for (const e of r.education) lines.push(`### ${e.degree}`, `${e.school}, ${e.dates}. ${e.notes}`, '');
-  lines.push('## Skills', '');
-  for (const s of r.skills) lines.push(`- **${s.label}:** ${s.items.join(', ')}`);
-  return lines.join('\n') + '\n';
-}
-
 function llmsTxt(r) {
   return `# ${r.name}
 
@@ -135,6 +119,11 @@ Personal site of ${r.name}, a software engineer in ${r.location}.
 - [Resume (Markdown)](${SITE}/resume.md): full resume as Markdown
 - [Resume (JSON)](${SITE}/resume.json): structured resume data
 - [Resume (HTML)](${SITE}/resume/): human-readable resume
+
+## MCP
+
+- MCP server (Streamable HTTP, read-only, no auth): ${SITE}/mcp
+  Claude Code: \`claude mcp add --transport http stewart ${SITE}/mcp\`
 
 ## Contact
 

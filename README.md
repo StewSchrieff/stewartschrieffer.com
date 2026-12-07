@@ -23,9 +23,17 @@ Open `http://localhost:8787/?dev` for the art's developer controls: scene picker
 - `scripts/build.mjs`, `scripts/dev.mjs`: build and local server
 - `src/fonts/`: Doto (SIL OFL 1.1), subset to the letters of the name
 
+## Hosting
+
+- Cloudflare Worker `stewartschrieffer-site`: static assets from `dist/`, plus `worker/index.js`,
+  which serves `/mcp` and redirects `www` to the bare domain. Free plan.
+- `/mcp`: stateless, read-only MCP server (Streamable HTTP) over `content/resume.json`, with tools
+  `get_resume`, `search_experience` and `get_contact`.
+  `claude mcp add --transport http stewart https://stewartschrieffer.com/mcp`
+- `npm run dev:worker` runs the Worker locally (port 8788) to test `/mcp`.
+- DNS on Cloudflare (domain registered at AWS Route 53). Email Routing forwards `hi@` and a catch-all.
+
 ## To do
 
-- Cloudflare: move DNS for the domain from Route 53 to Cloudflare, `wrangler deploy`
-- Email: `hi@stewartschrieffer.com` via Cloudflare Email Routing (forward to personal inbox)
-- `/mcp`: read-only MCP server (Worker) serving the resume; the MCP scene already shows its command
+- Social share image (`og:image`)
 - Resume PDF generated at build time

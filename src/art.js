@@ -218,7 +218,7 @@
   });
 
   // MCP: the protocol's mark (paths from modelcontextprotocol.io/logo), then the command to connect.
-  const MCP_CMD = 'claude mcp add stewart https://stewartschrieffer.com/mcp';
+  const MCP_CMD = 'claude mcp add --transport http stewart https://stewartschrieffer.com/mcp';
   const MCP_MARK = [
     'M25 97.8528L92.8823 29.9706C102.255 20.598 117.451 20.598 126.823 29.9706V29.9706C136.196 39.3431 136.196 54.5391 126.823 63.9117L75.5581 115.177',
     'M76.2653 114.47L126.823 63.9117C136.196 54.5391 151.392 54.5391 160.765 63.9117L161.118 64.2652C170.491 73.6378 170.491 88.8338 161.118 98.2063L99.7248 159.6C96.6006 162.724 96.6006 167.789 99.7248 170.913L112.331 183.52',
@@ -353,9 +353,12 @@
     const g = (n) => s.getPropertyValue(n).trim();
     colors = { paper: g('--paper'), ink: g('--ink'), muted: g('--muted'), core: g('--core') };
   }
+  let dpr = 1;
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // size from the canvas's own box (not innerWidth/innerHeight, which mobile browsers report
+    // inconsistently while their toolbars show and hide)
+    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view = stageFor(W, H);
@@ -367,6 +370,9 @@
     wake();
   }
   function clear(alpha) {
+    // Re-assert the transform every time: mobile Safari can drop the canvas's backing store (and its
+    // state) when the tab is backgrounded, which would leave the art drawn at 1x in a corner.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = alpha; ctx.fillStyle = colors.paper; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
 
@@ -532,7 +538,7 @@
   let raf = 0;
   const tick = (t) => { raf = 0; if (document.hidden) return; if (frame(t)) raf = requestAnimationFrame(tick); };
   function wake() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resize(); } });
   reducedMotion.addEventListener('change', wake);
 
   addEventListener('pointermove', (e) => {
@@ -549,7 +555,11 @@
     }
   });
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 100); });
+  const queueResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 100); };
+  addEventListener('resize', queueResize);
+  new ResizeObserver(queueResize).observe(canvas);
+  canvas.addEventListener('contextrestored', resize);
+  addEventListener('pageshow', (e) => { if (e.persisted) resize(); });   // back/forward cache restore
 
   readColors();
   resize();
