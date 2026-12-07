@@ -311,7 +311,7 @@
   });
 
   const SCENES = { defect, palmetto, mcp, speed, indeed };
-  const CAST = ['defect', 'palmetto', 'speed', 'mcp', 'indeed'];
+  const CAST = ['palmetto', 'speed', 'mcp', 'indeed', 'defect'];   // the Defect closes the cycle
   for (const s of Object.values(SCENES)) s.build();
 
   // ---------- Ring field ----------
