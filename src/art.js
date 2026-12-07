@@ -11,6 +11,8 @@
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const lerp = (a, b, k) => a + (b - a) * k;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)');
+  const intro = document.querySelector('.intro');
 
   // Seeded value noise, 0..1.
   const perm = new Uint8Array(512), val = new Float32Array(256);
@@ -391,17 +393,38 @@
     ctx.textAlign = scene.align || 'left';
     ctx.globalAlpha = alpha;
     ctx.fillStyle = scene.textColor || colors.core;
-    const body = copied ? 'copied ✓' : scene.text.slice(0, shown);
-    const cursor = shown < scene.text.length || Math.floor(t * 24) % 2 ? '▍' : '';
-    ctx.fillText(body + cursor, x, y);
+    // Wrap at spaces when the line won't fit the screen (the MCP command on phones), then type the
+    // text across the lines in order.
+    const align = scene.align || 'left';
+    // keep clear of the intro box when it sits beside the text (mid-width windows)
+    const box = intro.getBoundingClientRect();
+    const minX = box.top < y + size * 3 && box.bottom > y - size * 2 && box.right < x ? box.right + 12 : 0;
+    const room = align === 'center' ? Math.min(x - minX, W - x) * 2 - 24 : align === 'right' ? x - minX - 12 : W - x - 12;
+    const lines = [];
+    for (const word of (copied ? 'copied ✓' : scene.text).split(' ')) {
+      const cur = lines.length ? lines[lines.length - 1] : null;
+      if (cur !== null && ctx.measureText(cur + ' ' + word).width <= room) lines[lines.length - 1] = cur + ' ' + word;
+      else lines.push(word);
+    }
+    const lh = size * 1.3;
+    let left = copied ? Infinity : shown, widest = 0, lastY = y;
+    lines.forEach((line, i) => {
+      if (left <= 0) return;
+      const part = line.slice(0, left);
+      left -= line.length + 1;                        // +1 for the space the wrap consumed
+      const done = left < 0 || i === lines.length - 1;
+      const cursor = done && (shown < scene.text.length || Math.floor(t * 24) % 2) && !copied ? '▍' : '';
+      lastY = y + i * lh;
+      ctx.fillText(part + cursor, x, lastY);
+      widest = Math.max(widest, ctx.measureText(part).width);
+    });
     if (scene.copy && shown === scene.text.length) {
-      const w = ctx.measureText(body).width;
-      const left = scene.align === 'center' ? x - w / 2 : x;
-      textBox = { x: left - 8, y: y - size - 6, w: w + 16, h: size + 12 };
+      const l = align === 'center' ? x - widest / 2 : align === 'right' ? x - widest : x;
+      textBox = { x: l - 8, y: y - size - 6, w: widest + 16, h: lastY - y + size + 12 };
       if (!copied) {
         ctx.globalAlpha = alpha * 0.5; ctx.fillStyle = colors.muted;
         ctx.font = `${Math.max(10, size * 0.75)}px ${mono}`;
-        ctx.fillText('click to copy', x, y + size * 1.3);
+        ctx.fillText(coarse.matches ? 'tap to copy' : 'click to copy', x, lastY + size * 1.3);
       }
     }
     if (scene.labels) {
