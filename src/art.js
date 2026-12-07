@@ -441,7 +441,9 @@
     // that lights up the dots it disturbs (so it reads in the faint far field too).
     pointer.energy = lerp(pointer.energy, Math.min(1, pointer.moved / 40), pointer.moved > pointer.energy * 40 ? 0.35 : 0.06);
     pointer.moved *= 0.6;
-    const R = Math.max(110, view.s * 0.2) * (1 + 0.35 * pointer.energy), R2 = R * R;
+    // radius scales with the stage; the 110px floor only applies on large screens, so phones get a
+    // finger-sized effect instead of one that swallows half the art
+    const R = Math.max(view.s < 560 ? 48 : 110, view.s * (view.s < 560 ? 0.14 : 0.2)) * (1 + 0.35 * pointer.energy), R2 = R * R;
     const push = 3.2 + 7 * pointer.energy;
     const BUCKETS = 6, paths = [];
     for (let b = 0; b < BUCKETS * 3; b++) paths.push(new Path2D());
