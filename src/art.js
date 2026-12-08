@@ -314,6 +314,7 @@
   // Rings radiate from the core out past the stage to cover the whole viewport; they fade with
   // distance, so the stage stays the bright centre of a full-page field. Rebuilt on resize.
   const FIELD_FLOOR = 0.09;                           // opacity of the far field
+  const TINT = '#a8d8f0', TINT_AT = 0.70;             // the field's hint of colour, and how rare it is
   let ring = [], idx = [], N = 0, ox, oy, ovx, ovy;
   function buildRings(rMax) {
     ring = []; idx = [];
@@ -508,7 +509,7 @@
     const R = Math.max(view.s < 560 ? 48 : 110, view.s * (view.s < 560 ? 0.14 : 0.2)) * (1 + 0.35 * pointer.energy), R2 = R * R;
     const push = 3.2 + 7 * pointer.energy;
     const BUCKETS = 6, paths = [];
-    for (let b = 0; b < BUCKETS * 3; b++) paths.push(new Path2D());
+    for (let b = 0; b < BUCKETS * 4; b++) paths.push(new Path2D());
     const hasOrb = scene === defect && defect.orb;
     const kick = hasOrb && !reduced && prevT < EVOKE && t >= EVOKE && t < EVOKE + 0.05;   // evoke shockwave
     const [kx, ky] = orbPos(EVOKE), kcx = view.cx + kx * half, kcy = view.cy + ky * half, KR = view.s * 0.32;
@@ -540,6 +541,8 @@
         size *= lerp(1, out.tsz, F); alpha *= lerp(1, out.tal, F); col = F > 0.3 ? out.col : 0;
       }
       if (alpha <= 0.02) continue;
+      // a hint of colour in the resting field: slow drifting patches of dots pick up a cool tint
+      if (col === 0 && F < 0.3 && noise3(bx * 1.1 + 40, by * 1.1 - 9, z * 0.4) > TINT_AT) col = 3;
 
       let x = view.cx + ux * half, y = view.cy + uy * half;
       if (!reduced) {
@@ -588,8 +591,8 @@
       }
     }
 
-    const fills = [colors.ink, scene.coreColor || colors.core, hasOrb ? ORBS[defect.orb] : colors.ink];
-    for (let b = 0; b < BUCKETS * 3; b++) {
+    const fills = [colors.ink, scene.coreColor || colors.core, hasOrb ? ORBS[defect.orb] : colors.ink, TINT];
+    for (let b = 0; b < BUCKETS * 4; b++) {
       ctx.fillStyle = fills[Math.floor(b / BUCKETS)];
       ctx.globalAlpha = ((b % BUCKETS) + 1) / BUCKETS;
       ctx.fill(paths[b]);
