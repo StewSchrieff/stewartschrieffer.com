@@ -261,15 +261,9 @@
       seg(P1, P1 * (4 / 3) - 0.035, INK);                  // slow (> 4s)
       seg(P1 * (4 / 3) + 0.035, P1 * (5 / 3) - 0.035, INK);  // needs improvement (2.5–4s)
       seg(P1 * (5 / 3) + 0.035, TAU, CORE);                // good (≤ 2.5s)
-      g.lineWidth = 0.035; g.strokeStyle = INK; g.lineCap = 'round';
-      for (let i = 0; i <= 6; i++) {
-        const a = P1 + (i / 6) * P1;
-        g.beginPath();
-        g.moveTo(GC[0] + Math.cos(a) * (GRAD + 0.08), GC[1] + Math.sin(a) * (GRAD + 0.08));
-        g.lineTo(GC[0] + Math.cos(a) * (GRAD + 0.13), GC[1] + Math.sin(a) * (GRAD + 0.13));
-        g.stroke();
-      }
     },
+    // Tick marks get their own evenly spaced dots (see drawTicks): sampled from the field they came out jumbled.
+    ticks: { c: GC, r0: GRAD + 0.075, r1: GRAD + 0.145, n: 7, dots: 5 },
   });
   {
     // Paint timings are deferred while a tab is hidden (opened in the background), so they'd overstate
@@ -436,6 +430,42 @@
     ctx.globalAlpha = 1;
   }
 
+  // Tick dots get the same cursor push, swirl and glow as the field, with their own springs.
+  const tickOff = new Float32Array(4 * 64);           // x, y, vx, vy per tick dot
+  function drawTicks(scene, t, R, push, reduced) {
+    const tk = scene.ticks, k = form((((t - 0.1 * 0.6) % 1) + 1) % 1);   // in step with the gauge's dots
+    if (!tk || k <= 0.01) return;
+    const half = view.s / 2, cx = view.cx + tk.c[0] * half, cy = view.cy + tk.c[1] * half;
+    const r0 = Math.max(0.8, view.s / 560) * 1.7;     // same size as the gauge's outline dots
+    ctx.fillStyle = colors.ink;
+    let n = 0;
+    for (let i = 0; i < tk.n; i++) {
+      const a = Math.PI + (i / (tk.n - 1)) * Math.PI, c = Math.cos(a), sn = Math.sin(a);
+      for (let d = 0; d < tk.dots; d++, n++) {        // straight and still: no noise, no wobble
+        const rr = (tk.r0 + ((tk.r1 - tk.r0) * d) / (tk.dots - 1)) * half;
+        let x = cx + c * rr, y = cy + sn * rr, alpha = k, r = r0;
+        if (!reduced) {
+          const o = 4 * n;
+          let ax = -tickOff[o] * 0.06, ay = -tickOff[o + 1] * 0.06;
+          if (pointer.inside) {
+            const dx = x + tickOff[o] - pointer.x, dy = y + tickOff[o + 1] - pointer.y, d2 = dx * dx + dy * dy;
+            if (d2 < R * R && d2 > 0.01) {
+              const dd = Math.sqrt(d2), kk = (1 - dd / R) ** 2, f = kk * push;
+              ax += ((dx - 0.35 * dy) / dd) * f; ay += ((dy + 0.35 * dx) / dd) * f;
+              alpha = Math.min(1, alpha * (1 + 0.5 * kk)); r *= 1 + 0.7 * kk;
+            }
+          }
+          tickOff[o + 2] = (tickOff[o + 2] + ax) * 0.84; tickOff[o + 3] = (tickOff[o + 3] + ay) * 0.84;
+          tickOff[o] += tickOff[o + 2]; tickOff[o + 1] += tickOff[o + 3];
+          x += tickOff[o]; y += tickOff[o + 1];
+        }
+        ctx.globalAlpha = alpha;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   const inTextBox = (x, y) => textBox && x >= textBox.x && x <= textBox.x + textBox.w && y >= textBox.y && y <= textBox.y + textBox.h;
 
   function frame(now) {
@@ -553,6 +583,7 @@
       ctx.fill(paths[b]);
     }
     ctx.globalAlpha = 1;
+    drawTicks(scene, t, R, push, reduced);
     drawText(scene, t, now);
     if (DEV) stat.textContent = `${sceneName(clock)}${mode === 'cast' ? ' (cast)' : ''} · ${((t * LOOP) / 1000).toFixed(1)} / ${LOOP / 1000}s${paused ? ' · paused' : ''}`;
     canvas.style.cursor = inTextBox(pointer.x, pointer.y) ? 'copy' : '';
