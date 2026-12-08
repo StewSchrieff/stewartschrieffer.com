@@ -401,20 +401,29 @@
       else lines.push(word);
     }
     const lh = size * 1.3;
-    let left = copied ? Infinity : shown, widest = 0, lastY = y;
+    // Each line is placed by its finished width and drawn left-aligned from there, so typing and the
+    // blinking cursor never shift the text.
+    ctx.textAlign = 'left';
+    let left = copied ? Infinity : shown, boxL = Infinity, boxR = -Infinity, lastY = y;
     lines.forEach((line, i) => {
       if (left <= 0) return;
       const part = line.slice(0, left);
       left -= line.length + 1;                        // +1 for the space the wrap consumed
       const done = left < 0 || i === lines.length - 1;
-      const cursor = done && (shown < scene.text.length || Math.floor(t * 24) % 2) && !copied ? '▍' : '';
+      const cursor = done && (shown < scene.text.length || Math.floor(t * 24) % 2) && !copied;
+      const full = ctx.measureText(line).width;
+      const lx = align === 'center' ? x - full / 2 : align === 'right' ? x - full : x;
       lastY = y + i * lh;
-      ctx.fillText(part + cursor, x, lastY);
-      widest = Math.max(widest, ctx.measureText(part).width);
+      ctx.fillText(part, lx, lastY);
+      if (cursor) {                                   // a block exactly cap-height tall, sitting on the baseline
+        const m = ctx.measureText('M'), cx = lx + ctx.measureText(part).width + size * 0.08;
+        ctx.fillRect(cx, lastY - m.actualBoundingBoxAscent, size * 0.42, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+      }
+      boxL = Math.min(boxL, lx); boxR = Math.max(boxR, lx + full);
     });
+    ctx.textAlign = align;
     if (scene.copy && shown === scene.text.length) {
-      const l = align === 'center' ? x - widest / 2 : align === 'right' ? x - widest : x;
-      textBox = { x: l - 8, y: y - size - 6, w: widest + 16, h: lastY - y + size + 12 };
+      textBox = { x: boxL - 8, y: y - size - 6, w: boxR - boxL + 16, h: lastY - y + size + 12 };
       if (!copied) {
         ctx.globalAlpha = alpha * 0.5; ctx.fillStyle = colors.muted;
         ctx.font = `${Math.max(10, size * 0.75)}px ${mono}`;
@@ -474,7 +483,7 @@
     if (!paused && !reduced) { const dt = Math.max(0, Math.min(64, now - last)); clock += dt; drift += dt; }
     last = now;
     const t = reduced ? 0.72 : (clock % LOOP) / LOOP;
-    const scene = SCENES[sceneName(clock)];
+    const scene = SCENES[sceneName(clock)], prevScene = SCENES[sceneName(clock - LOOP)];
     const li = Math.floor(clock / LOOP);
     if (li !== lastLoop) {                             // new loop: re-roll the Defect's orb
       lastLoop = li;
@@ -513,7 +522,10 @@
       const a = ((j + Rg.s * t) / Rg.n) * TAU, ca = Math.cos(a), sa = Math.sin(a);
       const bx = Rg.r * ca, by = CY + Rg.r * sa;
       if (bx < minX || bx > maxX || by < minY || by > maxY) continue;
-      const F = form((((t - 0.1 * Math.min(Rg.r, 1.2)) % 1) + 1) % 1);   // the reveal sweeps outward from the core
+      // the reveal sweeps outward from the core, so outer dots finish dissolving just after the loop ends:
+      // until they do, they still belong to the scene that's leaving
+      const tt = t - 0.1 * Math.min(Rg.r, 1.2), late = tt < 0;
+      const F = form(late ? tt + 1 : tt);
       const ph = 1.6 * fbm(bx * 1.6 + 7, by * 1.6 + 3, z) - 1.8 * Rg.r;
       const amp = 0.55 + 0.9 * noise3(bx * 0.9 + 20, by * 0.9 + 4, z * 0.6);
       const w = Math.sin(TAU * (t + ph));
@@ -523,7 +535,7 @@
       const far = sm(0.8, 1.35, rs);                   // 0 inside the stage → 1 in the far field
       let size = (0.75 + 0.55 * w * (1 - 0.7 * F)) * lerp(1, 0.8, far), alpha = lerp(1, FIELD_FLOOR, far), col = 0;
       if (F > 0.001) {
-        if (rs < 1) scene.sample(ux, uy, t, out);
+        if (rs < 1) (late ? prevScene : scene).sample(ux, uy, late ? t + 1 : t, out);
         else { out.tsz = 0.8; out.tal = 0.4; out.col = 0; }   // far field dims while a scene holds the stage
         size *= lerp(1, out.tsz, F); alpha *= lerp(1, out.tal, F); col = F > 0.3 ? out.col : 0;
       }
