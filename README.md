@@ -26,7 +26,8 @@ Open `http://localhost:8787/?dev` for the art's developer controls: scene picker
 ## Hosting
 
 - Cloudflare Worker `stewartschrieffer-site`: static assets from `dist/`, plus `worker/index.js`,
-  which serves `/mcp` and redirects `www` to the bare domain. Free plan.
+  which serves `/mcp`; everything else is static assets, served without running the Worker.
+  `www` redirects to the bare domain via a Redirect Rule in the Cloudflare dashboard. Free plan.
 - `/mcp`: stateless, read-only MCP server (Streamable HTTP) over `content/resume.json`, with tools
   `get_resume`, `search_experience` and `get_contact`.
   `claude mcp add --transport http stewart https://stewartschrieffer.com/mcp`

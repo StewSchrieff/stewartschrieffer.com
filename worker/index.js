@@ -148,7 +148,7 @@ async function mcp(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname.startsWith('www.')) {          // one canonical address
+    if (url.hostname.startsWith('www.')) {          // www/mcp only; other www requests hit the dashboard Redirect Rule
       url.hostname = url.hostname.slice(4);
       return Response.redirect(url.toString(), 301);
     }
