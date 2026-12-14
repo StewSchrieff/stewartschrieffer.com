@@ -31,6 +31,8 @@ Open `http://localhost:8787/?dev` for the art's developer controls: scene picker
 - `/mcp`: stateless, read-only MCP server (Streamable HTTP) over `content/resume.json`, with tools
   `get_resume`, `search_experience` and `get_contact`.
   `claude mcp add --transport http stewart https://stewartschrieffer.com/mcp`
+  Each call logs its method, tool, search terms and client app (no IPs): Cloudflare dashboard, the
+  Worker's Observability tab.
 - `npm run dev:worker` runs the Worker locally (port 8788) to test `/mcp`.
 - DNS on Cloudflare (domain registered at AWS Route 53). Email Routing forwards `hi@` and a catch-all.
 

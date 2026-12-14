@@ -9,6 +9,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
+  // Keeps the Worker's own log lines (one per MCP call). Invocation logs stay off: they'd record request
+  // details, including visitor IP addresses.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false }
+  },
   "routes": [
     { "pattern": "stewartschrieffer.com", "custom_domain": true },
     { "pattern": "www.stewartschrieffer.com", "custom_domain": true }

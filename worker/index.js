@@ -112,7 +112,7 @@ function handle(msg) {
 function respond(msg) {
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     // a response or malformed message; responses from the client need no reply
-    return msg && ('result' in msg || 'error' in msg) ? null : { jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
+    return msg && typeof msg === 'object' && ('result' in msg || 'error' in msg) ? null : { jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
   }
   if (msg.id === undefined) return null;               // notification: acknowledge with 202, no body
   try {
@@ -120,6 +120,23 @@ function respond(msg) {
   } catch (e) {
     return { jsonrpc: '2.0', id: msg.id, error: { code: e.code || -32603, message: e.message || 'Internal error' } };
   }
+}
+
+// One log line per MCP call (Workers Logs): what was asked for and by which app. No IP addresses.
+const clip = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+function logCall(msg, request) {
+  if (!msg || typeof msg.method !== 'string' || msg.id === undefined) return;   // skip notifications and malformed messages
+  const p = msg.params || {};
+  console.log({
+    event: 'mcp',
+    method: clip(msg.method),
+    tool: msg.method === 'tools/call' ? clip(p.name) : undefined,
+    query: msg.method === 'tools/call' ? clip(p.arguments?.query) : undefined,
+    resource: clip(p.uri),
+    client: clip(p.clientInfo?.name),                 // only sent with initialize; later calls have just the user agent
+    clientVersion: clip(p.clientInfo?.version),
+    userAgent: clip(request.headers.get('user-agent')),
+  });
 }
 
 const CORS = {
@@ -140,7 +157,9 @@ async function mcp(request) {
   }
   let body;
   try { body = await request.json(); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400); }
-  const replies = (Array.isArray(body) ? body : [body]).map(respond).filter(Boolean);
+  const msgs = Array.isArray(body) ? body : [body];
+  for (const m of msgs.slice(0, 20)) logCall(m, request);   // capped so one huge batch can't flood the logs
+  const replies = msgs.map(respond).filter(Boolean);
   if (!replies.length) return new Response(null, { status: 202, headers: CORS });
   return json(Array.isArray(body) ? replies : replies[0]);
 }
