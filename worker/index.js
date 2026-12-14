@@ -127,11 +127,15 @@ const clip = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : undefined)
 function logCall(msg, request) {
   if (!msg || typeof msg.method !== 'string' || msg.id === undefined) return;   // skip notifications and malformed messages
   const p = msg.params || {};
+  const isCall = msg.method === 'tools/call';
+  const tool = isCall ? clip(p.name) : undefined;
+  const query = isCall ? clip(p.arguments?.query) : undefined;
   console.log({
+    message: [clip(msg.method), tool, query && JSON.stringify(query)].filter(Boolean).join(' '),   // shown in the dashboard's list
     event: 'mcp',
     method: clip(msg.method),
-    tool: msg.method === 'tools/call' ? clip(p.name) : undefined,
-    query: msg.method === 'tools/call' ? clip(p.arguments?.query) : undefined,
+    tool,
+    query,
     resource: clip(p.uri),
     client: clip(p.clientInfo?.name),                 // only sent with initialize; later calls have just the user agent
     clientVersion: clip(p.clientInfo?.version),
